@@ -116,6 +116,19 @@ For WASI Preview 2 host wiring, the natural pairing is
   `--max-fn-size`, `--data-storage {compressed | raw | static}`,
   `EmissionTarget.{Auto | Standard | AotLinked}`
 
+## Reusing scalar memory views
+
+Set `TranspilerOptions.CacheMemoryViews = true` or pass `--cache-memory-views`
+when transpiling. This opt-in applies to scalar loads and stores in modules with
+one defined, unshared wasm32 memory. Each access still checks its full byte range.
+The host must serialize external memory growth, rebinding and disposal with guest
+execution. Synchronous, reentrant host callbacks can grow or replace the memory.
+
+The emitter captures the backing at the first access that needs it. Direct local
+calls can reuse it when their transitive callees preserve memory. Imports,
+indirect calls, possible growth and unknown instructions invalidate it. Groups
+of accesses use the existing helpers when the module falls outside this scope.
+
 ## Mixed-mode + cold-start
 
 Transpilation is opportunistic: any function the transpiler declines (e.g., very large
